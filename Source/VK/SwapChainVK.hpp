@@ -319,6 +319,16 @@ Result SwapChainVK::Create(const SwapChainDesc& swapChainDesc) {
         // TODO: that's the minimal check
         if (surfacePresentScalingCapabilities.supportedPresentScaling != 0 && surfacePresentScalingCapabilities.supportedPresentGravityX != 0 && surfacePresentScalingCapabilities.supportedPresentGravityY != 0)
             isScalingSupported = true;
+
+        // A scaled swapchain need not match the window, so honor the requested extent instead of currentExtent.
+        if (isScalingSupported) {
+            const VkExtent2D& minExtent = surfacePresentScalingCapabilities.minScaledImageExtent;
+            const VkExtent2D& maxExtent = surfacePresentScalingCapabilities.maxScaledImageExtent;
+            uint32_t w = swapChainDesc.width > maxExtent.width ? maxExtent.width : swapChainDesc.width;
+            uint32_t h = swapChainDesc.height > maxExtent.height ? maxExtent.height : swapChainDesc.height;
+            width = static_cast<Dim_t>(w < minExtent.width ? minExtent.width : w);
+            height = static_cast<Dim_t>(h < minExtent.height ? minExtent.height : h);
+        }
     }
 
     constexpr VkImageUsageFlags swapchainImageUsageFlags = VK_IMAGE_USAGE_TRANSFER_SRC_BIT
